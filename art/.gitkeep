@@ -1,0 +1,3 @@
+# Drop generated sprites here (art/<name>.png) and per-level re-skins in
+# art/<variantId>/<name>.png. The game runs fine with this folder empty —
+# every sprite has a vector fallback. See ../ART_PLAN.md.

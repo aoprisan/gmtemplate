@@ -1,0 +1,19 @@
+{
+  "name": "embers",
+  "version": "1.0.0",
+  "description": "A web-game template: procedural node-graph + layered SVG + offline PWA, with the engine split from the mechanic.",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc && node tools/smoke-test.mjs",
+    "icons": "node tools/gen-icons.mjs",
+    "sw": "node tools/gen-sw.mjs",
+    "start": "tsc && python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

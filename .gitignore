@@ -1,0 +1,9 @@
+# Build artifacts — engine.js / game.js are emitted by tsc. Never edit or commit
+# them; edit the .ts sources. (sw.js and tools/*.mjs are hand-written/generated
+# and ARE committed — they are not matched here.)
+/engine.js
+/game.js
+*.js.map
+
+node_modules/
+.DS_Store

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Embers</title>
+<meta name="description" content="A game template: carry the light across a procedural lattice before the cold finds it.">
+
+<!-- Social / share card -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Embers">
+<meta property="og:description" content="Carry the light across a procedural lattice before the cold finds it.">
+<meta property="og:image" content="./icons/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#080a14">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+
+<style>
+  /* ---- Palette: the one place to retune the whole game's look. The bootstrap
+     skill sets these (and the PALETTE object in game.ts) from your chosen mood. ---- */
+  :root {
+    --bg:           #080a14;
+    --bg-2:         #11142a;
+    --bg-3:         #0d1020;
+    --ink:          #cbc6da;
+    --ink-dim:      #8a86a4;
+    --accent:       #e8b34b;
+    --accent-bright:#ffd87a;
+    --accent-core:  #fff2cf;
+    --cold:         #9fc4e8;
+    --edge:         #2a2f4a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%; color: var(--ink); overflow: hidden;
+    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 8%, rgba(232,179,75,0.07), transparent 60%),
+      radial-gradient(ellipse 70% 45% at 50% 104%, rgba(120,90,180,0.05), transparent 60%),
+      linear-gradient(180deg, var(--bg-3) 0%, var(--bg) 55%, #05060d 100%);
+    background-attachment: fixed;
+  }
+
+  /* Atmosphere — grain + vignette over the world, click-through. */
+  .grain {
+    position: fixed; inset: -50%; z-index: 3; pointer-events: none; opacity: 0.05;
+    mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grain 7s steps(6) infinite;
+  }
+  @keyframes grain {
+    0%,100% { transform: translate(0,0); } 20% { transform: translate(-4%,2%); }
+    40% { transform: translate(3%,-3%); } 60% { transform: translate(-2%,4%); }
+    80% { transform: translate(4%,1%); }
+  }
+  .vignette {
+    position: fixed; inset: 0; z-index: 3; pointer-events: none;
+    background: radial-gradient(ellipse 75% 75% at 50% 46%, transparent 52%, rgba(2,3,8,0.62) 100%);
+  }
+
+  /* Action-mode floating joystick. */
+  #stick {
+    position: fixed; z-index: 6; display: none; width: 120px; height: 120px;
+    margin-left: -60px; margin-top: -60px; border-radius: 50%;
+    border: 1.5px solid rgba(255,216,122,0.35);
+    background: radial-gradient(circle, rgba(255,216,122,0.07), transparent 70%);
+    pointer-events: none;
+  }
+  #stick-knob {
+    position: absolute; left: 50%; top: 50%; width: 48px; height: 48px;
+    border-radius: 50%; transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(255,233,176,0.5), rgba(232,179,75,0.2));
+    border: 1.5px solid rgba(255,233,176,0.6);
+  }
+
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+    display: flex; align-items: baseline; justify-content: space-between;
+    flex-wrap: wrap; column-gap: 14px; row-gap: 2px;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+    background: linear-gradient(180deg, rgba(8,10,20,0.92) 30%, rgba(8,10,20,0.4) 75%, transparent);
+    pointer-events: none;
+  }
+  h1 {
+    font-size: 12.5px; font-weight: 400; letter-spacing: 0.34em; text-transform: uppercase;
+    white-space: nowrap; color: var(--accent); text-shadow: 0 0 14px rgba(232,179,75,0.4);
+  }
+  .stats {
+    display: flex; gap: 12px; font-size: 12px; letter-spacing: 0.08em;
+    color: var(--ink-dim); align-items: baseline; margin-left: auto;
+    flex-wrap: wrap; justify-content: flex-end; row-gap: 2px;
+  }
+  #stat-lit { color: var(--accent-bright); letter-spacing: 0.16em; }
+  #rules-btn {
+    pointer-events: auto; font-size: 10.5px; letter-spacing: 0.1em; padding: 4px 8px;
+    border: none; background: none; color: var(--ink-dim); opacity: 0.6; cursor: pointer;
+    font-family: inherit; text-transform: uppercase;
+  }
+  #rules-btn:hover { opacity: 1; color: var(--accent); }
+
+  #citywrap { position: absolute; inset: 0; z-index: 1; -webkit-user-select: none; user-select: none; }
+  svg { width: 100%; height: 100%; touch-action: none; display: block; cursor: pointer; }
+
+  #toast {
+    position: fixed; top: calc(62px + env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%) translateY(-8px); z-index: 6;
+    max-width: 86%; text-align: center; font-style: italic; font-size: 14px;
+    line-height: 1.55; color: var(--accent-bright); letter-spacing: 0.02em;
+    padding: 12px 22px; border-radius: 2px;
+    background: linear-gradient(180deg, rgba(17,20,42,0.92), rgba(8,10,20,0.92));
+    border: 1px solid rgba(232,179,75,0.3);
+    opacity: 0; pointer-events: none; transition: opacity .5s ease, transform .5s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #fresco {
+    position: fixed; inset: 0; z-index: 8;
+    display: flex; align-items: center; justify-content: center; padding: 32px;
+    background: radial-gradient(ellipse at center, rgba(4,5,12,0.74), rgba(4,5,12,0.9));
+    opacity: 0; pointer-events: none; transition: opacity .8s ease;
+  }
+  #fresco.show { opacity: 1; pointer-events: auto; cursor: pointer; }
+  #fresco-fig { max-width: 420px; width: 100%; text-align: center; }
+  #fresco-img {
+    width: 100%; height: auto; display: block; border-radius: 2px;
+    border: 1px solid rgba(232,179,75,0.3); box-shadow: 0 0 60px rgba(232,179,75,0.16);
+  }
+  #fresco-cap {
+    margin-top: 18px; font-style: italic; font-size: 15px; line-height: 1.6;
+    color: var(--accent-bright); letter-spacing: 0.02em;
+  }
+
+  footer {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
+    display: flex; gap: 12px; justify-content: center;
+    padding: 14px 18px calc(18px + env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, var(--bg) 35%, rgba(8,10,20,0.5) 80%, transparent);
+  }
+  button {
+    font-family: inherit; font-size: 12.5px; letter-spacing: 0.16em; text-transform: uppercase;
+    padding: 13px 22px; border-radius: 2px; cursor: pointer;
+    color: var(--ink-dim); border: 1px solid var(--edge);
+    background: linear-gradient(180deg, #15182e, #0d1020);
+  }
+  #btn-wait { border-color: rgba(232,179,75,0.55); color: var(--accent); }
+  button:active { transform: translateY(1px); }
+
+  /* Modal panels (overlay + rules) share one illuminated-page look. */
+  #overlay, #rules {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow-y: auto; gap: 20px; padding: 32px; text-align: center;
+    background: radial-gradient(ellipse 70% 78% at 50% 46%, rgba(6,8,16,0.6), rgba(4,5,12,0.86));
+  }
+  #overlay.hidden { display: none; }
+  #rules { opacity: 0; pointer-events: none; transition: opacity .4s ease; z-index: 11; }
+  #rules.show { opacity: 1; pointer-events: auto; }
+  #ov-panel, #rules-panel {
+    position: relative; max-width: 520px; width: 100%; padding: 34px 30px;
+    max-height: 86vh; overflow-y: auto;
+    background: linear-gradient(180deg, rgba(17,20,42,0.7), rgba(8,10,20,0.7));
+    border: 1px solid rgba(232,179,75,0.28);
+    box-shadow: 0 0 50px rgba(0,0,0,0.6), inset 0 0 30px rgba(232,179,75,0.04);
+  }
+  #ov-title, #rules-title {
+    font-size: 22px; font-weight: 400; letter-spacing: 0.14em; color: var(--accent);
+    text-shadow: 0 0 18px rgba(232,179,75,0.35); margin-bottom: 14px; text-transform: uppercase;
+  }
+  #ov-body, #rules-body { line-height: 1.7; font-size: 15px; color: var(--ink); }
+  #ov-body em, #rules-body em { color: var(--accent-bright); font-style: italic; }
+  #ov-body .lede, #rules-body .lede { font-style: italic; color: var(--ink-dim); margin-bottom: 10px; }
+  #rules-body code { color: var(--accent-bright); font-family: ui-monospace, monospace; font-size: 13px; }
+  #ov-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 22px; }
+  #ov-btn { border-color: rgba(232,179,75,0.55); color: var(--accent); }
+  #rules-close {
+    position: absolute; top: 10px; right: 10px; border: none; background: none;
+    padding: 6px 10px; font-size: 15px; color: var(--ink-dim); opacity: 0.6; cursor: pointer;
+  }
+  #rules-close:hover { opacity: 1; color: var(--accent); }
+
+  @media (max-width: 480px) {
+    header { column-gap: 8px; padding-left: 12px; padding-right: 12px; }
+    footer { flex-wrap: wrap; gap: 8px; }
+    footer button { padding: 12px 14px; letter-spacing: 0.08em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, #toast, #fresco, #rules { transition: none !important; }
+    .grain { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Embers</h1>
+    <div class="stats">
+      <span id="stat-lit">0% lit</span>
+      <span id="stat-tick">Tick 0</span>
+      <button id="rules-btn" title="How to play">Rules</button>
+    </div>
+  </header>
+
+  <div id="citywrap"><svg id="city"></svg></div>
+
+  <div class="grain"></div>
+  <div class="vignette"></div>
+
+  <div id="stick"><div id="stick-knob"></div></div>
+
+  <div id="toast"></div>
+
+  <div id="fresco">
+    <figure id="fresco-fig">
+      <img id="fresco-img" alt="" decoding="async">
+      <figcaption id="fresco-cap"></figcaption>
+    </figure>
+  </div>
+
+  <footer>
+    <button id="btn-wait" title="Let the world breathe once">Wait</button>
+    <button id="btn-reset" title="Start a fresh lattice">Begin again</button>
+  </footer>
+
+  <div id="overlay" class="hidden">
+    <div id="ov-panel">
+      <div id="ov-title"></div>
+      <div id="ov-body"></div>
+      <div id="ov-buttons"></div>
+    </div>
+  </div>
+
+  <div id="rules">
+    <div id="rules-panel">
+      <button id="rules-close" aria-label="Close" title="Close">✕</button>
+      <div id="rules-title">Embers</div>
+      <div id="rules-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

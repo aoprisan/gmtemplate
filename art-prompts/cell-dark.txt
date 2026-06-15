@@ -1,0 +1,3 @@
+HOUSE STYLE: Contemplative, reverent, illuminated-manuscript meets minimal poster art. Deep indigo night #080a14, warm gold light #e8b34b and #ffd87a with a near-white hot core #fff2cf, cold steel-blue accents #9fc4e8. High contrast, lots of negative darkness, soft volumetric glow, subtle film grain. No text, no watermark, no logos. Painterly but restrained — quiet, a little melancholy.
+
+Square 1:1, 1024×1024. A single unlit cell — a small dormant lantern-stone or cold hearth-node, dark and waiting, with the faintest cold rim so it reads against the night. Centered, on a solid #080a14 background (NOT transparent, NOT white). No text, no border.
